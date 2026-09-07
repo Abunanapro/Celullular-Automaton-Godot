@@ -171,6 +171,8 @@ var SteamUpdates = 0
 #material update labels
 @onready var selectedmaterialLabel=$"../CanvasLayer/UI/MarginContainer/VBoxContainer/selected material"
 @onready var tempselectedLabel=$"../CanvasLayer/UI/MarginContainer/VBoxContainer/selected temp"
+@onready var conductivitylabel=$"../CanvasLayer/UI/MarginContainer/VBoxContainer/selected conductivity"
+@onready var selectedphlabel=$"../CanvasLayer/UI/MarginContainer/VBoxContainer/selected ph"
 @onready var SandCountLabel=$"../CanvasLayer/UI/MarginContainer/VBoxContainer/SandCount"
 @onready var WaterCountLabel=$"../CanvasLayer/UI/MarginContainer/VBoxContainer/WaterCount"
 @onready var SteamCountLabel=$"../CanvasLayer/UI/MarginContainer/VBoxContainer/SteamCount"
@@ -234,10 +236,14 @@ func ensure_chunk_sprite(chunk_coord: Vector2i, chunk: ChunkData) -> void:
 		return
 	var sprite = Sprite2D.new()
 	sprite.texture = chunk.texture
+	
 	sprite.centered = false
+	
+	
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.scale = Vector2(CELL_PIXEL_SIZE, CELL_PIXEL_SIZE)
 	sprite.position = Vector2(chunk_coord.x * CHUNK_SIZE * CELL_PIXEL_SIZE,chunk_coord.y * CHUNK_SIZE * CELL_PIXEL_SIZE)
+	
 	world_container.add_child(sprite)
 	chunk.sprite = sprite
 
@@ -289,8 +295,10 @@ class MaterialData:
 	var dispersion: int = 0
 	var is_active: bool = false
 	var transitions: Dictionary = {}
+	var ph: float = -99.0
+	var corrodible: bool= false
 
-	func _init(p_id := -1, p_name_key := "KEY_UNKNOWN", p_color := Color.WHITE,p_density := 99.0, p_conductivity := 0.15, p_base_temp := 20.0,p_vary_type := 0, p_dispersion := 0, p_active := false,p_transitions := {}) -> void:
+	func _init(p_id := -1, p_name_key := "KEY_UNKNOWN", p_color := Color.WHITE,p_density := 99.0, p_conductivity := 0.15, p_base_temp := 20.0,p_vary_type := 0, p_dispersion := 0, p_active := false,p_transitions := {},php:=-99,corrodiblep:=false) -> void:
 		id = p_id
 		name_key = p_name_key
 		color = p_color
@@ -301,90 +309,92 @@ class MaterialData:
 		dispersion = p_dispersion
 		is_active = p_active
 		transitions = p_transitions
+		ph=php
+		corrodible=corrodiblep
 
 func _init_materials() -> void:
 	MATERIALS[-1] = MaterialData.new(
 		-1, "KEY_AIR", Color(0, 0, 0, 0),
-		0.0, 0.02, AMBIENT_TEMP, 0, 0, false, {}
+		0.0, 0.02, AMBIENT_TEMP, 0, 0, false, {},-99,false
 	)
 	MATERIALS[ID_SAND] = MaterialData.new(
 		ID_SAND, "KEY_SAND", Color(0.87, 0.73, 0.35, 1.0),
-		1.5, 0.12, 20.0, 1, 2, true, {}
+		1.5, 0.12, 20.0, 1, 2, true, {},-99,false
 	)
 	MATERIALS[ID_WATER] = MaterialData.new(
 		ID_WATER, "KEY_WATER", Color(0.2, 0.4, 0.9, 0.8),
 		1.0, 0.25, 20.0, 1, 5, true,
-		{"below": [0, ID_ICE], "above": [100, ID_STEAM]}
+		{"below": [0, ID_ICE], "above": [100, ID_STEAM]},7,false
 	)
 	MATERIALS[ID_DIRT] = MaterialData.new(
 		ID_DIRT, "KEY_DIRT", Color(0.125, 0.073, 0.01, 1.0),
-		99.0, 0.08, 20.0, 1, 0, false, {}
+		99.0, 0.08, 20.0, 1, 0, false, {},-99,false
 	)
 	MATERIALS[ID_STEAM] = MaterialData.new(
 		ID_STEAM, "KEY_STEAM", Color(0.8, 0.8, 0.85, 0.5),
 		0.5, 0.05, 100.0, 7, 5, true,
-		{"below": [95, ID_WATER]}
+		{"below": [95, ID_WATER]},7,false
 	)
 	MATERIALS[ID_FIRE] = MaterialData.new(
-		ID_FIRE, "KEY_FIRE", Color(1.0, 0.4, 0.1, 1.0),
-		0.3, 0.35, 400.0, 3, 2, true, {}
+		ID_FIRE, "KEY_FIRE", Color(1, 0.4, 0.1, 1.0),
+		0.3, 0.35, 400.0, 3, 2, true, {},-99,false
 	)
 	MATERIALS[ID_WOOD] = MaterialData.new(
 		ID_WOOD, "KEY_WOOD", Color(0.294, 0.179, 0.063, 1.0),
 		99.0, 0.04, 20.0, 1, 0, false,
-		{"above": [250, ID_FIRE]}
+		{"above": [250, ID_FIRE]},-99,false
 	)
 	MATERIALS[ID_OIL] = MaterialData.new(
 		ID_OIL, "KEY_OIL", Color(0.05, 0.05, 0.05, 1.0),
 		1.2, 0.06, 20.0, 2, 6, true,
-		{"above": [300, ID_FIRE]}
+		{"above": [300, ID_FIRE]},-99,false
 	)
 	MATERIALS[ID_MAGMA] = MaterialData.new(
 		ID_MAGMA, "KEY_MAGMA", Color(0.41, 0.0, 0.0, 1.0),
 		4.0, 0.40, 900.0, 7, 2, true,
-		{"below": [700, ID_DIRT]}
+		{"below": [700, ID_DIRT]},-99,false
 	)
 	MATERIALS[ID_ACID] = MaterialData.new(
 		ID_ACID, "KEY_ACID", Color(0.059, 0.89, 0.0, 1.0),
-		1.0, 0.20, 20.0, 2, 5, true, {}
+		1.0, 0.20, 20.0, 2, 5, true, {},1,false
 	)
 	MATERIALS[ID_ICE] = MaterialData.new(
 		ID_ICE, "KEY_ICE", Color(0.095, 0.476, 0.783, 0.9),
 		99.0, 0.15, -10.0, 4, 0, false,
-		{"above": [0, ID_WATER]}
+		{"above": [0, ID_WATER]},7,false
 	)
 	MATERIALS[ID_GLASS] = MaterialData.new(
 		ID_GLASS, "KEY_GLASS", Color(0.634, 0.842, 1.0, 0.7),
-		99.0, 0.03, 20.0, 2, 0, false, {}
+		99.0, 0.03, 20.0, 2, 0, false, {},-99,false
 	)
 	MATERIALS[ID_WOODDUST] = MaterialData.new(
 		ID_WOODDUST, "KEY_WOOD_DUST", Color(0.819, 0.613, 0.284, 1.0),
-		1.2, 0.05, 20.0, 1, 2, true, {}
+		1.2, 0.05, 20.0, 1, 2, true, {},7,false
 	)
 	MATERIALS[ID_BUTANE] = MaterialData.new(
 		ID_BUTANE, "KEY_BUTANE", Color(0.137, 0.115, 0.088, 0.5),
 		0.6, 0.05, 20.0, 7, 7, true,
-		{"above": [200, ID_FIRE]}
+		{"above": [200, ID_FIRE]},-99,false
 	)
 	MATERIALS[ID_COPPER] = MaterialData.new(
 		ID_COPPER, "KEY_COPPER", Color(0.9, 0.604, 0.216, 1.0),
 		99.0, 0.8, 20.0, 1, 0, false,
-		{"above": [1085, ID_LIQUID_COPPER]}
+		{"above": [1085, ID_LIQUID_COPPER]},-99,true
 	)
 	MATERIALS[ID_IRON] = MaterialData.new(
 		ID_IRON, "KEY_IRON", Color(0.68, 0.606, 0.536, 1.0),
 		99.0, 0.5, 20.0, 1, 5, false,
-		{"above": [1538, ID_LIQUID_IRON]}
+		{"above": [1538, ID_LIQUID_IRON]},-99,true
 	)
 	MATERIALS[ID_LIQUID_COPPER] = MaterialData.new(
 		ID_LIQUID_COPPER, "KEY_MOLTEN_COPPER", Color(0.973, 0.707, 0.384, 1.0),
 		8.0, 0.5, 1100.0, 3, 0, true,
-		{"below": [1075, ID_COPPER]}
+		{"below": [1075, ID_COPPER]},-99,true
 	)
 	MATERIALS[ID_LIQUID_IRON] = MaterialData.new(
 		ID_LIQUID_IRON, "KEY_MOLTEN_IRON", Color(0.792, 0.73, 0.671, 1.0),
 		9.0, 0.35, 1540.0, 3, 5, true,
-		{"below": [1530, ID_IRON]}
+		{"below": [1530, ID_IRON]},-99,true
 	)
 
 
@@ -450,7 +460,10 @@ func sync_tilemap() ->void:
 			color = vary_color(base_color, alt, material_id)
 		var lx =((cell.x % CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE
 		var ly=((cell.y % CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE
+		
+		
 		chunk.image.set_pixel(lx, ly, color)
+		
 		touched_chunks[chunk_coord] = true
 	for chunk_coord in touched_chunks.keys():
 		var chunk = chunks[chunk_coord]
@@ -519,21 +532,24 @@ var lastcellmouse:Vector2i
 var scale_val=4.0/10.0
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	#lag switch
+	var mousematerial=grid_get_id(mouse_to_cell())
 	
 	
 	if holding and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or holdingDelete and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		holding = false
 		holdingDelete=false
-	
+	if not MATERIALS[mousematerial].ph==-99:
+		selectedphlabel.text=str(MATERIALS[mousematerial].ph," PH")
+	else:
+		selectedphlabel.text=""
 	
 	if grid_get_temp(mouse_to_cell())!=-1:
 		tempselectedLabel.text=str(grid_get_temp(mouse_to_cell()))+"Cº"
 	else:
 		tempselectedLabel.text=str(AMBIENT_TEMP)+"Cº"
-	
-	if grid_get_id(mouse_to_cell()):
-		selectedmaterialLabel.text=str(MATERIALS[grid_get_id(mouse_to_cell())].name_key)
+	conductivitylabel.text=str(MATERIALS[mousematerial].conductivity)
+	if mousematerial:
+		selectedmaterialLabel.text=str(MATERIALS[mousematerial].name_key)
 	else:
 		selectedmaterialLabel.text="null"
 		
@@ -541,7 +557,7 @@ func _process(delta: float) -> void:
 	SandCountLabel.text=("Sand: "+str(SandUpdates))
 	WaterCountLabel.text=("Water: "+str(WaterUpdates))
 	SteamCountLabel.text=("Steam: "+str(SteamUpdates))
-	BrushSizeLabel.text=str("brush size:"+str(brush_size))
+	BrushSizeLabel.text=str("KEY_BRUSH_SIZE:"+str(brush_size))
 	if timelineedit.text!=last_time_text:
 		last_time_text=timelineedit.text
 		timer.wait_time=0.1/float(timelineedit.text)
@@ -562,14 +578,14 @@ func _process(delta: float) -> void:
 		settings_was_pressed = false
 	#Settings Sliders
 	globalvolume=volumeslider.value
-	VolumeLabel.text="Volume "+str(volumeslider.value)
+	VolumeLabel.text="KEY_VOLUME "+str(volumeslider.value)
 	var old_s = world_container.scale.x
 	var new_s = canvasscaleslider.value
 	if new_s != old_s:
 		var m = get_viewport().get_mouse_position()
 		world_container.position = m - (m - world_container.position) * (new_s / old_s)
 		world_container.scale = Vector2(new_s, new_s)
-	CanvasScaleLabel.text = "Scale: %.1fx" % new_s
+	CanvasScaleLabel.text = "KEY_WORLDSCALE: %.1fx" % new_s
 #dispersion toggle
 	dispersioning=DispersionButton.button_pressed
 	
@@ -844,6 +860,26 @@ func simulate_viscous(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Di
 		ProccesedCells[cell] = true # too viscouse to move try next tick :D
 		return
 	simulate_fluid(cell, ID, dir, ProccesedCells)
+#simulate acid
+func corrode(cell,ID,mode):
+	var ph=MATERIALS[ID].ph
+	if mode==1:
+		for dx in [-1, 0, 1]:      
+			for dy in [-1, 0, 1]:  
+				var neighborcell = cell + Vector2i(dx, dy)
+				if MATERIALS[grid_get_id(neighborcell)].corrodible:
+					
+					grid_set(neighborcell,-1,-1)
+	
+func simulate_acid(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Dictionary)->void:
+	simulate_fluid(cell,ID,dir,ProccesedCells)
+	if randi_range(1,3)==3:
+		corrode(cell,ID,1)
+
+
+
+
+
 #simulate fire material 
 func simulate_fire(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Dictionary, canburnlist:Array,flammability:float,maxinitialhealth:int,mininitialhealth:int) -> void:
 	var density = MATERIALS[ID].density
@@ -917,81 +953,7 @@ func simulate_fire(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Dicti
 			ProccesedCells[cell] = true
 			ProccesedCells[cell + Vector2i(-d, 0)] = true
 
-func simulate_fire_but_real(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Dictionary, maxinitialhealth: int, mininitialhealth: int, min_sustain_temp: float) -> void:
-	var density = MATERIALS[ID].density
-	var dispersion = MATERIALS[ID].dispersion
-	var variation = grid_get_alt(cell)
-	var fwd = cell + dir
-	var temp = grid_get_temp(cell)
 
-	# --- fuel lifetime, same pattern you already had ---
-	if not FireHealth.has(cell):
-		FireHealth[cell] = randi_range(mininitialhealth, maxinitialhealth)
-	FireHealth[cell] -= 1
-
-	# fire dies if it runs out of fuel OR gets cooled below its own sustain
-	# point (e.g. doused by something cold nearby) - this second condition
-	# is the "temp-driven" extinguish you didn't have before
-	if FireHealth[cell] <= 0 or temp < min_sustain_temp:
-		FireHealth.erase(cell)
-		grid_set(cell, -1, 0)
-		temp_set(cell, AMBIENT_TEMP)
-		return
-
-	# --- be a heat source ---
-	# pin this cell's temp back up toward its material's base temp each tick.
-	# compute_chunk_temps will pull it back DOWN toward neighbor average every
-	# temptimer tick using fire's own conductivity - so this becomes a tug of
-	# war: fire keeps "burning hot", diffusion keeps "spreading it out".
-	# that push-and-pull IS the radiation, using code you already wrote.
-	temp_set(cell, MATERIALS[ID].base_temp)
-
-	# keep this chunk and its 3x3 neighborhood active so the diffusion pass
-	# and the transition-check pass actually run on them every tick -
-	# without this, a sleeping neighbor chunk would never heat up or ignite
-	wake_cell(cell)
-
-	# --- movement, same physics pattern as your powder/fluid functions ---
-	if grid_get_id(fwd) == -1 and not ProccesedCells.has(cell) and not ProccesedCells.has(fwd):
-		move_material(cell, fwd, ID, variation)
-		FireHealth[fwd] = FireHealth[cell]
-		FireHealth.erase(cell)
-		ProccesedCells[cell] = true
-		ProccesedCells[fwd] = true
-		return
-
-	if grid_get_id(fwd) != -1 and MATERIALS[grid_get_id(fwd)].density < density and not ProccesedCells.has(cell) and not ProccesedCells.has(fwd):
-		FireHealth[fwd] = FireHealth[cell]
-		FireHealth.erase(cell)
-		swap_material(cell, fwd)
-		ProccesedCells[cell] = true
-		ProccesedCells[fwd] = true
-		return
-
-	var d = 1 if randi_range(0, 1) == 1 else -1
-	var target = null
-	for x in range(1, dispersion):
-		if grid_get_id(cell + Vector2i(d*x, 0)) != -1:
-			if MATERIALS[grid_get_id(cell + Vector2i(d*x, 0))].density > density:
-				target = cell + Vector2i(d*x - d, 0)
-				break
-		if x == dispersion - 1:
-			target = cell + Vector2i(d*x - d, 0)
-
-	if randi_range(0, 1) == 1:
-		if target != null and not ProccesedCells.has(cell) and not ProccesedCells.has(target) and grid_get_id(target) == -1:
-			move_material(cell, target, ID, variation)
-			FireHealth[target] = FireHealth[cell]
-			FireHealth.erase(cell)
-			ProccesedCells[cell] = true
-			ProccesedCells[target] = true
-	else:
-		if grid_get_id(cell + Vector2i(-d, 0)) == -1 and not ProccesedCells.has(cell) and not ProccesedCells.has(cell + Vector2i(-d, 0)):
-			move_material(cell, cell + Vector2i(-d, 0), ID, variation)
-			FireHealth[cell + Vector2i(-d, 0)] = FireHealth[cell]
-			FireHealth.erase(cell)
-			ProccesedCells[cell] = true
-			ProccesedCells[cell + Vector2i(-d, 0)] = true
 func compute_chunk_temps(chunk_coord: Vector2i, chunk: ChunkData) -> PackedInt32Array:
 	var new_temps = chunk.temps.duplicate()
 	var origin = chunk_coord * CHUNK_SIZE   # world-space top-left of this chunk
@@ -1083,7 +1045,11 @@ func _on_timer_timeout() -> void:
 					ID_BUTANE:
 						simulate_fluid(cell,ID_BUTANE,Vector2i(0,-1),ProccesedCells)
 					ID_ACID:
-						simulate_fluid(cell,ID_ACID,Vector2(0,2),ProccesedCells)
+						simulate_acid(cell,ID_ACID,Vector2(0,2),ProccesedCells)
+					ID_LIQUID_COPPER:
+						simulate_fluid(cell,ID_COPPER,Vector2(0,1),ProccesedCells)
+					ID_LIQUID_IRON:
+						simulate_fluid(cell,ID_IRON,Vector2(0,1),ProccesedCells)
 					
 	active_chunks = next_active_chunks
 	next_active_chunks = {}

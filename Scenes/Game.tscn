@@ -121,14 +121,17 @@ layout_mode = 2
 alignment = 1
 
 [node name="SandCount" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
+visible = false
 layout_mode = 2
 text = "Sand:"
 
 [node name="WaterCount" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
+visible = false
 layout_mode = 2
 text = "Water:"
 
 [node name="SteamCount" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
+visible = false
 layout_mode = 2
 text = "Steam:"
 
@@ -139,6 +142,14 @@ text = "pixel temp:"
 [node name="selected material" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
 layout_mode = 2
 text = "pixel temp:"
+
+[node name="selected ph" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "ph:"
+
+[node name="selected conductivity" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "cond:"
 
 [node name="MarginContainer3" type="MarginContainer" parent="CanvasLayer/UI"]
 layout_mode = 1
@@ -154,7 +165,7 @@ layout_mode = 2
 
 [node name="clear" type="Button" parent="CanvasLayer/UI/MarginContainer3/HBoxContainer"]
 layout_mode = 2
-text = "Clear"
+text = "KEY_CLEAR_BUTTON"
 
 [node name="brush" type="LineEdit" parent="CanvasLayer/UI/MarginContainer3/HBoxContainer"]
 visible = false
@@ -168,7 +179,7 @@ placeholder_text = "canvas size"
 
 [node name="Label" type="Label" parent="CanvasLayer/UI/MarginContainer3/HBoxContainer"]
 layout_mode = 2
-text = "    Timespeed:"
+text = "KEY_TIMESPEED :"
 
 [node name="time" type="LineEdit" parent="CanvasLayer/UI/MarginContainer3/HBoxContainer"]
 layout_mode = 2
@@ -208,6 +219,7 @@ ignore_texture_size = true
 stretch_mode = 0
 
 [node name="setingsmenu" type="CanvasLayer" parent="."]
+visible = false
 
 [node name="Control" type="Control" parent="setingsmenu"]
 layout_mode = 3
@@ -265,7 +277,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.8460538, 1.2549771, 1.468345, 1)
 theme_override_fonts/font = ExtResource("8_2irst")
 theme_override_font_sizes/font_size = 40
-text = "Settings"
+text = "KEY_SETTINGS_TITTLE"
 
 [node name="TextureRect2" type="TextureRect" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/tittle"]
 layout_mode = 2
@@ -342,7 +354,7 @@ custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("8_2irst")
 theme_override_font_sizes/font_size = 20
-text = "Gas/Liquid dispersion"
+text = "KEY_DISPERSION"
 
 [node name="CheckButton" type="CheckButton" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/dispersion"]
 layout_mode = 2
@@ -356,7 +368,7 @@ custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 theme_override_fonts/font = ExtResource("8_2irst")
 theme_override_font_sizes/font_size = 20
-text = "Temperature ignores sleep (laggy)"
+text = "KEY_IGNORE_SLEEP"
 
 [node name="CheckButton" type="CheckButton" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/tempignoresleep"]
 layout_mode = 2
@@ -371,7 +383,7 @@ size_flags_vertical = 4
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-text = "Language Selection"
+text = "KEY_LANGUAGE_SELECTION"
 flat = false
 script = ExtResource("11_3so38")
 
@@ -384,9 +396,86 @@ size_flags_vertical = 4
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-text = "World options"
+text = "KEY_WORLD_OPTIONS"
 
-[node name="setingsmenu" type="CanvasLayer" parent="setingsmenu"]
+[node name="properties menu" type="CanvasLayer" parent="setingsmenu"]
+visible = false
+
+[node name="Control" type="Control" parent="setingsmenu/properties menu"]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -136.0
+offset_right = 136.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 6
+size_flags_vertical = 6
+
+[node name="MarginContainer" type="MarginContainer" parent="setingsmenu/properties menu/Control"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -156.5
+offset_top = -292.0
+offset_right = 156.5
+offset_bottom = 292.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="setingsmenu/properties menu/Control/MarginContainer"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_2irst")
+
+[node name="MarginContainer" type="MarginContainer" parent="setingsmenu/properties menu/Control/MarginContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/margin_top = 20
+
+[node name="VBoxContainer" type="VBoxContainer" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer"]
+layout_mode = 2
+size_flags_stretch_ratio = 0.0
+
+[node name="tittle" type="HBoxContainer" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Label" type="Label" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/tittle"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8460538, 1.2549771, 1.468345, 1)
+theme_override_fonts/font = ExtResource("8_2irst")
+theme_override_font_sizes/font_size = 40
+text = "KEY_PROPERTIES_TITTLE"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Label" type="Label" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+text = "KEY_AMBIENT_TEMP"
+
+[node name="SpinBox" type="SpinBox" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+max_value = 0.0
+allow_greater = true
+allow_lesser = true
+update_on_text_changed = true
+suffix = "Cº"
+
+[node name="HBoxContainer2" type="HBoxContainer" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Button" type="Button" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer2"]
+layout_mode = 2
+text = "Export World"
 
 [node name="MousePreview" type="CanvasLayer" parent="."]
 
