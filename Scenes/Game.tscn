@@ -135,14 +135,6 @@ visible = false
 layout_mode = 2
 text = "Steam:"
 
-[node name="selected temp" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
-layout_mode = 2
-text = "pixel temp:"
-
-[node name="selected material" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
-layout_mode = 2
-text = "pixel temp:"
-
 [node name="selected ph" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
 layout_mode = 2
 text = "ph:"
@@ -150,6 +142,14 @@ text = "ph:"
 [node name="selected conductivity" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
 layout_mode = 2
 text = "cond:"
+
+[node name="selected material" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "pixel temp:"
+
+[node name="selected temp" type="Label" parent="CanvasLayer/UI/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "pixel temp:"
 
 [node name="MarginContainer3" type="MarginContainer" parent="CanvasLayer/UI"]
 layout_mode = 1

@@ -18,6 +18,8 @@ KEY_IRON,Iron,Hierro,Ferro
 KEY_MOLTEN_IRON,Molten Iron,Hierro Fundido,Ferro Fos
 KEY_MOLTEN_COPPER,Molten Copper,Cobre Fundido,Coure Fos
 KEY_GLASS,Glass,Vidrio,Vidre
+KEY_IDEAL_INSULATOR,Ideal Insulator,Aislante Ideal,Aislant Ideal
+KEY_LIQUID_NITROGEN,Liquid Nitrogen,Nitrógeno líquido,Nitrogen líquid
 ,,,
 ,,,
 KEY_SETTINGS_TITTLE,Settings,Configuración,Configuració

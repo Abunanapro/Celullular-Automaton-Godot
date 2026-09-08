@@ -48,6 +48,8 @@ const ID_COPPER=14
 const ID_IRON=15
 const ID_LIQUID_COPPER=16
 const ID_LIQUID_IRON=17
+const ID_IDEAL_INSULATOR=18
+const ID_LIQUID_NITROGEN=19
 
 #const MaterialConductivity = {
 	#-1: 0.02,   # air
@@ -313,100 +315,36 @@ class MaterialData:
 		corrodible=corrodiblep
 
 func _init_materials() -> void:
-	MATERIALS[-1] = MaterialData.new(
-		-1, "KEY_AIR", Color(0, 0, 0, 0),
-		0.0, 0.02, AMBIENT_TEMP, 0, 0, false, {},-99,false
-	)
-	MATERIALS[ID_SAND] = MaterialData.new(
-		ID_SAND, "KEY_SAND", Color(0.87, 0.73, 0.35, 1.0),
-		1.5, 0.12, 20.0, 1, 2, true, {},-99,false
-	)
-	MATERIALS[ID_WATER] = MaterialData.new(
-		ID_WATER, "KEY_WATER", Color(0.2, 0.4, 0.9, 0.8),
-		1.0, 0.25, 20.0, 1, 5, true,
-		{"below": [0, ID_ICE], "above": [100, ID_STEAM]},7,false
-	)
-	MATERIALS[ID_DIRT] = MaterialData.new(
-		ID_DIRT, "KEY_DIRT", Color(0.125, 0.073, 0.01, 1.0),
-		99.0, 0.08, 20.0, 1, 0, false, {},-99,false
-	)
-	MATERIALS[ID_STEAM] = MaterialData.new(
-		ID_STEAM, "KEY_STEAM", Color(0.8, 0.8, 0.85, 0.5),
-		0.5, 0.05, 100.0, 7, 5, true,
-		{"below": [95, ID_WATER]},7,false
-	)
-	MATERIALS[ID_FIRE] = MaterialData.new(
-		ID_FIRE, "KEY_FIRE", Color(1, 0.4, 0.1, 1.0),
-		0.3, 0.35, 400.0, 3, 2, true, {},-99,false
-	)
-	MATERIALS[ID_WOOD] = MaterialData.new(
-		ID_WOOD, "KEY_WOOD", Color(0.294, 0.179, 0.063, 1.0),
-		99.0, 0.04, 20.0, 1, 0, false,
-		{"above": [250, ID_FIRE]},-99,false
-	)
-	MATERIALS[ID_OIL] = MaterialData.new(
-		ID_OIL, "KEY_OIL", Color(0.05, 0.05, 0.05, 1.0),
-		1.2, 0.06, 20.0, 2, 6, true,
-		{"above": [300, ID_FIRE]},-99,false
-	)
-	MATERIALS[ID_MAGMA] = MaterialData.new(
-		ID_MAGMA, "KEY_MAGMA", Color(0.41, 0.0, 0.0, 1.0),
-		4.0, 0.40, 900.0, 7, 2, true,
-		{"below": [700, ID_DIRT]},-99,false
-	)
-	MATERIALS[ID_ACID] = MaterialData.new(
-		ID_ACID, "KEY_ACID", Color(0.059, 0.89, 0.0, 1.0),
-		1.0, 0.20, 20.0, 2, 5, true, {},1,false
-	)
-	MATERIALS[ID_ICE] = MaterialData.new(
-		ID_ICE, "KEY_ICE", Color(0.095, 0.476, 0.783, 0.9),
-		99.0, 0.15, -10.0, 4, 0, false,
-		{"above": [0, ID_WATER]},7,false
-	)
-	MATERIALS[ID_GLASS] = MaterialData.new(
-		ID_GLASS, "KEY_GLASS", Color(0.634, 0.842, 1.0, 0.7),
-		99.0, 0.03, 20.0, 2, 0, false, {},-99,false
-	)
-	MATERIALS[ID_WOODDUST] = MaterialData.new(
-		ID_WOODDUST, "KEY_WOOD_DUST", Color(0.819, 0.613, 0.284, 1.0),
-		1.2, 0.05, 20.0, 1, 2, true, {},7,false
-	)
-	MATERIALS[ID_BUTANE] = MaterialData.new(
-		ID_BUTANE, "KEY_BUTANE", Color(0.137, 0.115, 0.088, 0.5),
-		0.6, 0.05, 20.0, 7, 7, true,
-		{"above": [200, ID_FIRE]},-99,false
-	)
-	MATERIALS[ID_COPPER] = MaterialData.new(
-		ID_COPPER, "KEY_COPPER", Color(0.9, 0.604, 0.216, 1.0),
-		99.0, 0.8, 20.0, 1, 0, false,
-		{"above": [1085, ID_LIQUID_COPPER]},-99,true
-	)
-	MATERIALS[ID_IRON] = MaterialData.new(
-		ID_IRON, "KEY_IRON", Color(0.68, 0.606, 0.536, 1.0),
-		99.0, 0.5, 20.0, 1, 5, false,
-		{"above": [1538, ID_LIQUID_IRON]},-99,true
-	)
-	MATERIALS[ID_LIQUID_COPPER] = MaterialData.new(
-		ID_LIQUID_COPPER, "KEY_MOLTEN_COPPER", Color(0.973, 0.707, 0.384, 1.0),
-		8.0, 0.5, 1100.0, 3, 0, true,
-		{"below": [1075, ID_COPPER]},-99,true
-	)
-	MATERIALS[ID_LIQUID_IRON] = MaterialData.new(
-		ID_LIQUID_IRON, "KEY_MOLTEN_IRON", Color(0.792, 0.73, 0.671, 1.0),
-		9.0, 0.35, 1540.0, 3, 5, true,
-		{"below": [1530, ID_IRON]},-99,true
-	)
+	MATERIALS[-1] = MaterialData.new(-1, "KEY_AIR", Color(0, 0, 0, 0),0.0, 0.02, AMBIENT_TEMP, 0, 0, false, {},-99,false)
+	MATERIALS[ID_SAND] = MaterialData.new(ID_SAND, "KEY_SAND", Color(0.87, 0.73, 0.35, 1.0),1.5, 0.12, 20.0, 1, 2, true, {"above": [1500, ID_GLASS]},-99,false)
+	MATERIALS[ID_WATER] = MaterialData.new(ID_WATER, "KEY_WATER", Color(0.2, 0.4, 0.9, 0.8),1.0, 0.25, 20.0, 1, 5, true,{"below": [0, ID_ICE], "above": [100, ID_STEAM]},7,false)
+	MATERIALS[ID_DIRT] = MaterialData.new(ID_DIRT, "KEY_DIRT", Color(0.125, 0.073, 0.01, 1.0),99.0, 0.08, 20.0, 1, 0, false, {},-99,false)
+	MATERIALS[ID_STEAM] = MaterialData.new(ID_STEAM, "KEY_STEAM", Color(0.8, 0.8, 0.85, 0.5),0.5, 0.05, 100.0, 7, 5, true,{"below": [95, ID_WATER]},7,false)
+	MATERIALS[ID_FIRE] = MaterialData.new(ID_FIRE, "KEY_FIRE", Color(1, 0.4, 0.1, 1.0),0.3, 0.35, 400.0, 3, 2, true, {},-99,false)
+	MATERIALS[ID_WOOD] = MaterialData.new(ID_WOOD, "KEY_WOOD", Color(0.294, 0.179, 0.063, 1.0),99.0, 0.04, 20.0, 1, 0, false,{"above": [150, ID_FIRE]},-99,false)
+	MATERIALS[ID_OIL] = MaterialData.new(ID_OIL, "KEY_OIL", Color(0.05, 0.05, 0.05, 1.0),1.2, 0.06, 20.0, 2, 6, true,{"above": [100, ID_FIRE]},-99,false)
+	MATERIALS[ID_MAGMA] = MaterialData.new(ID_MAGMA, "KEY_MAGMA", Color(0.41, 0.0, 0.0, 1.0),4.0, 0.40, 900.0, 7, 2, true,{"below": [700, ID_DIRT]},-99,false)
+	MATERIALS[ID_ACID] = MaterialData.new(ID_ACID, "KEY_ACID", Color(0.059, 0.89, 0.0, 1.0),1.0, 0.20, 20.0, 2, 5, true, {},1,false)
+	MATERIALS[ID_ICE] = MaterialData.new(ID_ICE, "KEY_ICE", Color(0.095, 0.476, 0.783, 0.9),99.0, 0.15, -10.0, 4, 0, false,{"above": [0, ID_WATER]},7,false)
+	MATERIALS[ID_GLASS] = MaterialData.new(ID_GLASS, "KEY_GLASS", Color(0.634, 0.842, 1.0, 0.7),99.0, 0.03, 20.0, 2, 0, false, {},-99,false)
+	MATERIALS[ID_WOODDUST] = MaterialData.new(ID_WOODDUST, "KEY_WOOD_DUST", Color(0.819, 0.613, 0.284, 1.0),1.2, 0.05, 20.0, 1, 2, true, {"above": [100, ID_FIRE]},7,false)
+	MATERIALS[ID_BUTANE] = MaterialData.new(ID_BUTANE, "KEY_BUTANE", Color(0.137, 0.115, 0.088, 0.5),0.6, 0.05, 20.0, 7, 7, true,{"above": [150, ID_FIRE]},-99,false)
+	MATERIALS[ID_COPPER] = MaterialData.new(ID_COPPER, "KEY_COPPER", Color(0.9, 0.604, 0.216, 1.0),99.0, 0.8, 20.0, 1, 0, false,{"above": [1085, ID_LIQUID_COPPER]},-99,true)
+	MATERIALS[ID_IRON] = MaterialData.new(ID_IRON, "KEY_IRON", Color(0.68, 0.606, 0.536, 1.0),99.0, 0.5, 20.0, 1, 5, false,{"above": [1538, ID_LIQUID_IRON]},-99,true)
+	MATERIALS[ID_LIQUID_COPPER] = MaterialData.new(ID_LIQUID_COPPER, "KEY_MOLTEN_COPPER", Color(0.973, 0.707, 0.384, 1.0),8.0, 0.5, 1100.0, 3, 0, true,{"below": [1075, ID_COPPER]},-99,true)
+	MATERIALS[ID_LIQUID_IRON] = MaterialData.new(ID_LIQUID_IRON, "KEY_MOLTEN_IRON", Color(0.792, 0.73, 0.671, 1.0),9.0, 0.35, 1540.0, 3, 5, true,{"below": [1530, ID_IRON]},-99,true)
+	MATERIALS[ID_IDEAL_INSULATOR]=MaterialData.new(ID_IDEAL_INSULATOR,"KEY_IDEAL_INSULATOR",Color(1.0, 1.0, 1.0, 1.0),99,0,20,1,2,false,{},-99,false)
+	MATERIALS[ID_LIQUID_NITROGEN]=MaterialData.new(ID_LIQUID_NITROGEN,"KEY_LIQUID_NITROGEN",Color(0.807, 0.872, 1.0, 1.0),0.8,0.15,-210,5,4,true,{},-99,false)
 
 
 
 class ChunkData:
-	var ids: PackedInt32Array     
-	var alts: PackedInt32Array    
-	var temps: PackedInt32Array      
-	var image: Image              
-	var texture: ImageTexture    
-	var sprite: Sprite2D          
-
+	var ids: PackedInt32Array
+	var alts: PackedInt32Array
+	var temps: PackedInt32Array 
+	var image: Image   
+	var texture: ImageTexture
+	var sprite: Sprite2D
 	func _init(ambient_temp: int):
 		var size = CHUNK_SIZE * CHUNK_SIZE
 		ids.resize(size)
@@ -415,8 +353,6 @@ class ChunkData:
 		ids.fill(-1)
 		alts.fill(0)
 		temps.fill(ambient_temp)
-
-
 		image = Image.create(CHUNK_SIZE, CHUNK_SIZE, false, Image.FORMAT_RGBA8)
 		image.fill(Color(0, 0, 0, 0))
 		texture = ImageTexture.create_from_image(image)
@@ -425,7 +361,6 @@ func mouse_to_cell() -> Vector2i:
 	var mouse_pos = get_viewport().get_mouse_position()
 	var local_pos= world_container.to_local(mouse_pos)
 	return Vector2i(floori(local_pos.x / CELL_PIXEL_SIZE), floori(local_pos.y / CELL_PIXEL_SIZE))
-
 func force_redraw_all() -> void:
 	for chunk_coord in chunks.keys():
 		var chunk: ChunkData = chunks[chunk_coord]
@@ -450,7 +385,6 @@ func sync_tilemap() ->void:
 		var idx = local_index(cell)
 		var material_id = chunk.ids[idx]
 		var color: Color
-
 		if thermal_vision :
 			# debug mode: color represents temperature instead of material
 			color = temp_to_color(chunk.temps[idx], material_id == -1)
@@ -460,10 +394,7 @@ func sync_tilemap() ->void:
 			color = vary_color(base_color, alt, material_id)
 		var lx =((cell.x % CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE
 		var ly=((cell.y % CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE
-		
-		
 		chunk.image.set_pixel(lx, ly, color)
-		
 		touched_chunks[chunk_coord] = true
 	for chunk_coord in touched_chunks.keys():
 		var chunk = chunks[chunk_coord]
@@ -473,10 +404,10 @@ func sync_tilemap() ->void:
 func vary_color(base: Color, alt: int, id:int) -> Color:
 	if base.a == 0.0:
 		return base
-
+		
+		
 	var factor
 	match MATERIALS[id].vary_type:
-		
 		0: # no variation
 			return base
 		1: # normal brightness
@@ -670,10 +601,11 @@ func _input(event:InputEvent) -> void:
 			brushsizeslider.value = min(100.0, brushsizeslider.value + 1)
 		
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and Input.is_key_pressed(KEY_CTRL):
+			
 			brushsizeslider.value = max(1.0, brushsizeslider.value - 1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP :
+			
 			canvasscaleslider.value = min(10.0, canvasscaleslider.value + 0.1)
-		
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN :
 			canvasscaleslider.value = max(0.1, canvasscaleslider.value - 0.1)
 #----------------------------------------------------------------
@@ -1050,6 +982,8 @@ func _on_timer_timeout() -> void:
 						simulate_fluid(cell,ID_COPPER,Vector2(0,1),ProccesedCells)
 					ID_LIQUID_IRON:
 						simulate_fluid(cell,ID_IRON,Vector2(0,1),ProccesedCells)
+					ID_LIQUID_NITROGEN:
+						simulate_fluid(cell,ID_LIQUID_NITROGEN,Vector2(0,1),ProccesedCells)
 					
 	active_chunks = next_active_chunks
 	next_active_chunks = {}
