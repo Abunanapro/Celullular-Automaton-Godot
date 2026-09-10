@@ -18,7 +18,7 @@ config/windows_native_icon="res://iconpeak.ico"
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://lang/Translations - Hoja 1 (1).ca.translation", "res://lang/Translations - Hoja 1 (1).en.translation", "res://lang/Translations - Hoja 1 (1).es.translation")
+locale/translations=PackedStringArray("res://lang/Translations - Hoja 1 (2).ca.translation", "res://lang/Translations - Hoja 1 (2).en.translation", "res://lang/Translations - Hoja 1 (2).es.translation")
 
 [rendering]
 

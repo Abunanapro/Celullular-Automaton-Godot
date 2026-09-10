@@ -504,6 +504,8 @@ func _process(delta: float) -> void:
 	#Settings Menu Scripts
 	if settingsbutton.button_pressed and not settings_was_pressed:
 		settingsmenu.visible = !settingsmenu.visible
+		$"../setingsmenu/properties menu".hide()
+		
 		settings_was_pressed = true
 	elif not settingsbutton.button_pressed:
 		settings_was_pressed = false
@@ -902,6 +904,7 @@ func compute_chunk_temps(chunk_coord: Vector2i, chunk: ChunkData) -> PackedInt32
 				var neighbor_temp: int
 				if nlx >= 0 and nlx < CHUNK_SIZE and nly >= 0 and nly < CHUNK_SIZE:#if inside our chunk
 					neighbor_temp = chunk.temps[nly * CHUNK_SIZE + nlx] 
+					
 				else:# not in our chunk
 					neighbor_temp = grid_get_temp(origin + Vector2i(nlx, nly))  
 					if neighbor_temp == -1: #if there is no chunk 
@@ -1030,3 +1033,20 @@ func _on_chunkcleaner_timeout() -> void:
 	print("After Active chunks: ", active_chunks.size())
 	print("After FPS: "+str(Engine.get_frames_per_second()))
 	print("-------------------------")
+
+@onready var menu=$"../setingsmenu"
+@onready var newmenu=$"../setingsmenu/properties menu"
+func _on_button_button_down() -> void:
+	
+	menu.visible=false
+	newmenu.visible=true
+
+
+func _on_quit_button_down() -> void:
+	menu.visible=false
+	newmenu.visible=false
+
+
+func _on_quit_3_button_down() -> void:
+	
+	$"../CanvasLayer/UI/Panel".visible=false

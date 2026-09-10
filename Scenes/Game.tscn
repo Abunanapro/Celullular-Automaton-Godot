@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3 uid="uid://nlqdtlnwamo6"]
+[gd_scene load_steps=16 format=3 uid="uid://nlqdtlnwamo6"]
 
 [ext_resource type="Script" uid="uid://fu4hemtnqy6w" path="res://Scripts/sandsystem.gd" id="1_b2bpf"]
 [ext_resource type="Texture2D" uid="uid://d3c5hdobsa5kq" path="res://Textures/sand.png" id="2_kldst"]
@@ -11,7 +11,9 @@
 [ext_resource type="Script" uid="uid://duyghppejvkwr" path="res://Scenes/autobutton_maker.gd" id="7_dahhg"]
 [ext_resource type="Texture2D" uid="uid://dk5ltye3ej1w0" path="res://icon.png" id="7_fgofq"]
 [ext_resource type="FontFile" uid="uid://bdc17o426iqte" path="res://Textures/Fonts/minecraft-seven/seven.ttf" id="8_2irst"]
+[ext_resource type="FontFile" uid="uid://ulft58cu1v18" path="res://Textures/Fonts/minecraft-seven/Minecraft-Seven_v2.woff2" id="9_wxwew"]
 [ext_resource type="Script" uid="uid://ly0nvdvyoygm" path="res://Scenes/languageselector.gd" id="11_3so38"]
+[ext_resource type="Texture2D" uid="uid://4wjev5i0inyd" path="res://Textures/X.png" id="12_3cx6b"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2irst"]
 content_margin_left = 303.0
@@ -196,15 +198,16 @@ text = "Pixels:"
 
 [node name="MarginContainer4" type="MarginContainer" parent="CanvasLayer/UI"]
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = -1
+anchor_left = 0.9661458
+anchor_top = 1.1049384
+anchor_right = 0.9661458
+anchor_bottom = 1.1049384
 offset_left = -79.0
 offset_top = -74.0
 grow_horizontal = 0
 grow_vertical = 0
+scale = Vector2(1.5169249, -1.693705)
 metadata/_edit_use_anchors_ = true
 
 [node name="BoxContainer" type="BoxContainer" parent="CanvasLayer/UI/MarginContainer4"]
@@ -217,6 +220,72 @@ size_flags_horizontal = 3
 texture_normal = ExtResource("6_7lihs")
 ignore_texture_size = true
 stretch_mode = 0
+
+[node name="Panel" type="Panel" parent="CanvasLayer/UI"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -232.0
+offset_top = -100.375
+offset_right = 232.0
+offset_bottom = 100.375
+grow_horizontal = 2
+grow_vertical = 2
+metadata/_edit_use_anchors_ = true
+
+[node name="MarginContainer" type="MarginContainer" parent="CanvasLayer/UI/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = 1.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer/UI/Panel/MarginContainer"]
+layout_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CanvasLayer/UI/Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Label" type="Label" parent="CanvasLayer/UI/Panel/MarginContainer/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+theme_override_fonts/font = ExtResource("9_wxwew")
+theme_override_font_sizes/font_size = 28
+text = "Controls"
+
+[node name="Label2" type="Label" parent="CanvasLayer/UI/Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+theme_override_fonts/font = ExtResource("9_wxwew")
+theme_override_font_sizes/font_size = 19
+text = "W A S D -> MOVE
+CENTRAL MOUSE -> MOVE
+RIGHT CLICK -> DELETE
+LEFT CLICK -> CREATE
+CONTROL+MOUSE WHEEL UP/DOWN -> SCALE BRUSH
+MOUSE WHEEL UP/DOWN -> ZOOM
+THERMAL CAMERA -> T
+"
+
+[node name="quit3" type="Button" parent="CanvasLayer/UI/Panel"]
+custom_minimum_size = Vector2(56.87, 46.575)
+layout_mode = 0
+offset_left = 407.13
+offset_right = 464.0
+offset_bottom = 46.575
+size_flags_horizontal = 8
+size_flags_vertical = 0
+icon = ExtResource("12_3cx6b")
+flat = true
+expand_icon = true
 
 [node name="setingsmenu" type="CanvasLayer" parent="."]
 visible = false
@@ -260,11 +329,13 @@ theme_override_constants/margin_top = 20
 
 [node name="VBoxContainer" type="VBoxContainer" parent="setingsmenu/Control/MarginContainer/MarginContainer"]
 layout_mode = 2
+size_flags_horizontal = 4
 size_flags_stretch_ratio = 0.0
 
 [node name="tittle" type="HBoxContainer" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 4
+size_flags_vertical = 0
 
 [node name="TextureRect" type="TextureRect" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/tittle"]
 layout_mode = 2
@@ -274,6 +345,7 @@ stretch_mode = 2
 
 [node name="Label" type="Label" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/tittle"]
 layout_mode = 2
+size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.8460538, 1.2549771, 1.468345, 1)
 theme_override_fonts/font = ExtResource("8_2irst")
 theme_override_font_sizes/font_size = 40
@@ -398,6 +470,15 @@ size_flags_horizontal = 4
 size_flags_vertical = 4
 text = "KEY_WORLD_OPTIONS"
 
+[node name="quit2" type="Button" parent="setingsmenu/Control/MarginContainer/MarginContainer"]
+custom_minimum_size = Vector2(56.87, 46.575)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+icon = ExtResource("12_3cx6b")
+flat = true
+expand_icon = true
+
 [node name="properties menu" type="CanvasLayer" parent="setingsmenu"]
 visible = false
 
@@ -436,7 +517,9 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_2irst")
 [node name="MarginContainer" type="MarginContainer" parent="setingsmenu/properties menu/Control/MarginContainer"]
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 30
 
 [node name="VBoxContainer" type="VBoxContainer" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer"]
 layout_mode = 2
@@ -464,6 +547,7 @@ text = "KEY_AMBIENT_TEMP"
 [node name="SpinBox" type="SpinBox" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer"]
 layout_mode = 2
 max_value = 0.0
+value = 20.0
 allow_greater = true
 allow_lesser = true
 update_on_text_changed = true
@@ -477,6 +561,15 @@ size_flags_horizontal = 4
 layout_mode = 2
 text = "Export World"
 
+[node name="quit" type="Button" parent="setingsmenu/properties menu/Control/MarginContainer"]
+custom_minimum_size = Vector2(56.87, 46.575)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+icon = ExtResource("12_3cx6b")
+flat = true
+expand_icon = true
+
 [node name="MousePreview" type="CanvasLayer" parent="."]
 
 [node name="mouse" type="Node2D" parent="MousePreview"]
@@ -487,3 +580,7 @@ script = ExtResource("6_bf53h")
 [connection signal="timeout" from="Game2/Timer" to="." method="_on_timer_timeout"]
 [connection signal="timeout" from="Game2/temptimer" to="Game2" method="_on_temptimer_timeout"]
 [connection signal="timeout" from="Game2/chunkcleaner" to="Game2" method="_on_chunkcleaner_timeout"]
+[connection signal="button_down" from="CanvasLayer/UI/Panel/quit3" to="Game2" method="_on_quit_3_button_down"]
+[connection signal="button_down" from="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/world propierties/Button" to="Game2" method="_on_button_button_down"]
+[connection signal="button_down" from="setingsmenu/Control/MarginContainer/MarginContainer/quit2" to="Game2" method="_on_quit_button_down"]
+[connection signal="button_down" from="setingsmenu/properties menu/Control/MarginContainer/quit" to="Game2" method="_on_quit_button_down"]
