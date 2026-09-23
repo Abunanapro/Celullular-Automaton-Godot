@@ -435,7 +435,9 @@ func vary_color(base: Color, alt: int, id:int) -> Color:
 	return base
 func _ready() -> void:
 	_init_materials()
-
+#spinboxes defauls
+	$"../setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/SpinBox".value=20
+	$"../setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer3/SpinBox".value=3
 
 	
 	
@@ -466,6 +468,8 @@ func _process(delta: float) -> void:
 	var mousematerial=grid_get_id(mouse_to_cell())
 	
 	
+	AMBIENT_TEMP=$"../setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/SpinBox".value
+	$temptimer.wait_time=$"../setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer3/SpinBox".value
 	if holding and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or holdingDelete and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		holding = false
 		holdingDelete=false
@@ -488,7 +492,7 @@ func _process(delta: float) -> void:
 	SandCountLabel.text=("Sand: "+str(SandUpdates))
 	WaterCountLabel.text=("Water: "+str(WaterUpdates))
 	SteamCountLabel.text=("Steam: "+str(SteamUpdates))
-	BrushSizeLabel.text=str("KEY_BRUSH_SIZE:"+str(brush_size))
+	BrushSizeLabel.text=str(tr("KEY_BRUSH_SIZE")+":"+str(brush_size))
 	if timelineedit.text!=last_time_text:
 		last_time_text=timelineedit.text
 		timer.wait_time=0.1/float(timelineedit.text)
@@ -511,14 +515,14 @@ func _process(delta: float) -> void:
 		settings_was_pressed = false
 	#Settings Sliders
 	globalvolume=volumeslider.value
-	VolumeLabel.text="KEY_VOLUME "+str(volumeslider.value)
+	VolumeLabel.text=tr("KEY_VOLUME")+":"+str(volumeslider.value)
 	var old_s = world_container.scale.x
 	var new_s = canvasscaleslider.value
 	if new_s != old_s:
 		var m = get_viewport().get_mouse_position()
 		world_container.position = m - (m - world_container.position) * (new_s / old_s)
 		world_container.scale = Vector2(new_s, new_s)
-	CanvasScaleLabel.text = "KEY_WORLDSCALE: %.1fx" % new_s
+	CanvasScaleLabel.text =tr( "KEY_WORLDSCALE")+": %.1fx" % new_s
 #dispersion toggle
 	dispersioning=DispersionButton.button_pressed
 	
@@ -559,6 +563,7 @@ func updatebrush():
 	#moved to autobuttonmaker script 
 	if delete==true:
 		brush=-1
+		brushtemp=AMBIENT_TEMP
 	
 	
 func _input(event:InputEvent) -> void:
@@ -648,10 +653,11 @@ func wake_cell(cell: Vector2i)->void:
 # Moves a material from `from` to `to`, carrying its temperature with it.
 # 
 func move_material(from: Vector2i, to: Vector2i, id: int, alt_tile: int) -> void:
+	var totemp=grid_get_temp(to)
 	grid_set(to, id, alt_tile)
 	temp_set(to,grid_get_temp(from))
 	grid_set(from, -1,0)
-	temp_set(from,grid_get_temp(to))
+	temp_set(from,totemp)
 	
 	
 	wake_cell(from)
@@ -826,7 +832,7 @@ func simulate_fire(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Dicti
 	if FireHealth.get(cell)<=0:
 		FireHealth.erase(cell)
 		grid_set(cell,-1,0)
-		temp_set(cell,AMBIENT_TEMP)
+		#temp_set(cell,AMBIENT_TEMP)  #shouldnt e set to ambient this is bcs if its set to ambient we wont conserve temperature
 		return
 	if FireHealth.get(cell)!=null:
 		FireHealth.set(cell,FireHealth.get(cell)-1)
@@ -890,33 +896,59 @@ func simulate_fire(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Dicti
 
 func compute_chunk_temps(chunk_coord: Vector2i, chunk: ChunkData) -> PackedInt32Array:
 	var new_temps = chunk.temps.duplicate()
-	var origin = chunk_coord * CHUNK_SIZE   # world-space top-left of this chunk
+	var origin = chunk_coord * CHUNK_SIZE
+	var cross_chunk_deltas: Dictionary = {}  # world coord -> delta a aplicar afuera
 
 	for ly in range(CHUNK_SIZE):
 		for lx in range(CHUNK_SIZE):
 			var idx = ly * CHUNK_SIZE + lx
 			var cell_temp = chunk.temps[idx]
-			var cell_id = chunk.ids[idx]
-			var total = 0
-			for offset in [Vector2i(0,-1), Vector2i(0,1), Vector2i(-1,0), Vector2i(1,0)]:
-				var nlx = lx + offset.x
-				var nly = ly + offset.y
-				var neighbor_temp: int
-				if nlx >= 0 and nlx < CHUNK_SIZE and nly >= 0 and nly < CHUNK_SIZE:#if inside our chunk
-					neighbor_temp = chunk.temps[nly * CHUNK_SIZE + nlx] 
-					
-				else:# not in our chunk
-					neighbor_temp = grid_get_temp(origin + Vector2i(nlx, nly))  
-					if neighbor_temp == -1: #if there is no chunk 
-						neighbor_temp = AMBIENT_TEMP  
-				total += neighbor_temp #sum to the total
-			var avg_neighbor_temp = total / 4.0# average temperature result
-			var conductivity = MATERIALS[cell_id].conductivity#heat conduction
-			var cell = origin + Vector2i(lx, ly)
-			if ((avg_neighbor_temp - cell_temp) * conductivity + cell_temp) > wakeuptempmargin:
+			var lowestT=null
+			var lowestC=null
+			var lowest_in_chunk = true
+			for offset in[Vector2i(0,-1),Vector2i(0,1),Vector2i(-1,0) , Vector2i(1,0)]:
+				var nlx=lx+offset.x
+				var nly=ly+offset.y
+				var in_chunk=nlx>=0 and nlx<CHUNK_SIZE and nly>=0 and nly<CHUNK_SIZE# check if its in our chunk
+				var  neighbor_temp:int
+				if  in_chunk :
+					neighbor_temp = chunk.temps[nly * CHUNK_SIZE + nlx]
+				else:
+					neighbor_temp = grid_get_temp(origin + Vector2i(nlx, nly))
+					if neighbor_temp == -1:
+						neighbor_temp = AMBIENT_TEMP
+				if neighbor_temp < cell_temp:
+					if lowestT == null or neighbor_temp < lowestT:
+						lowestT = neighbor_temp
+						lowestC = origin + Vector2i(nlx, nly)
+						lowest_in_chunk = in_chunk
+			if lowestT == null:
+				continue
+			var conductivity = MATERIALS[grid_get_id(lowestC)].conductivity
+			var cell=origin+Vector2i(lx, ly)#globalcords
+			
+			var diff= cell_temp-lowestT
+			
+			if int(round(diff * conductivity))<= 0:
+				continue
+			if diff*conductivity > wakeuptempmargin:
 				wake_cell(cell)
-			new_temps[idx] = int(round((avg_neighbor_temp - cell_temp) * conductivity + cell_temp))# heat calculation result Temp difference*conduction+current cell temp
-	
+				wake_cell(lowestC)
+				
+			new_temps[idx]-=int(round(diff * conductivity))
+			
+			if lowest_in_chunk:
+				var nidx=(lowestC.y-origin.y)*CHUNK_SIZE+(lowestC.x-origin.x)
+				new_temps[nidx]+=int(round(diff * conductivity))
+			else:
+				cross_chunk_deltas[lowestC]=cross_chunk_deltas.get(lowestC,0)+int(round(diff * conductivity))
+
+	for coord in cross_chunk_deltas:
+		var current=grid_get_temp(coord)
+		if current == -1:
+			current=AMBIENT_TEMP
+		temp_set(coord, current + cross_chunk_deltas[coord])
+
 	return new_temps
 
 func _on_timer_timeout() -> void:
@@ -1050,3 +1082,12 @@ func _on_quit_button_down() -> void:
 func _on_quit_3_button_down() -> void:
 	
 	$"../CanvasLayer/UI/Panel".visible=false
+
+
+func _on_check_button_pressed() -> void:
+	if $"../setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/vsync/CheckButton".button_pressed:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+		
+	else:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		

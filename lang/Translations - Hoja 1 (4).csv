@@ -35,3 +35,4 @@ KEY_AMBIENT_TEMP,Ambient temperature,Temperatura ambiente,Temperatura ambient
 KEY_BRUSH_SIZE,brush size,tamaño del pincel,tamany del pincell
 KEY_VOLUME,Volume,Volumen,Volum
 KEY_WORLDSCALE,Scale,Escala,Escala
+KEY_TEMP_REFRESH,Temperature refresh rate,Frecuencia de actualización de la temperatura,Freqüència d'actualització de la temperatura

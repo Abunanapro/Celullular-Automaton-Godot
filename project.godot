@@ -16,9 +16,13 @@ config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="uid://dk5ltye3ej1w0"
 config/windows_native_icon="res://iconpeak.ico"
 
+[editor]
+
+movie_writer/disable_vsync=true
+
 [internationalization]
 
-locale/translations=PackedStringArray("res://lang/Translations - Hoja 1 (2).ca.translation", "res://lang/Translations - Hoja 1 (2).en.translation", "res://lang/Translations - Hoja 1 (2).es.translation")
+locale/translations=PackedStringArray("res://lang/Translations - Hoja 1 (4).ca.translation", "res://lang/Translations - Hoja 1 (4).en.translation", "res://lang/Translations - Hoja 1 (4).es.translation")
 
 [rendering]
 

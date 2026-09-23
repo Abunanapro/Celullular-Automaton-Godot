@@ -44,6 +44,7 @@ autostart = true
 [node name="WorldContainer" type="Node2D" parent="Game2"]
 
 [node name="temptimer" type="Timer" parent="Game2"]
+wait_time = 0.001
 
 [node name="chunkcleaner" type="Timer" parent="Game2"]
 wait_time = 60.0
@@ -181,7 +182,7 @@ placeholder_text = "canvas size"
 
 [node name="Label" type="Label" parent="CanvasLayer/UI/MarginContainer3/HBoxContainer"]
 layout_mode = 2
-text = "KEY_TIMESPEED :"
+text = "KEY_TIMESPEED"
 
 [node name="time" type="LineEdit" parent="CanvasLayer/UI/MarginContainer3/HBoxContainer"]
 layout_mode = 2
@@ -446,6 +447,20 @@ text = "KEY_IGNORE_SLEEP"
 layout_mode = 2
 button_pressed = true
 
+[node name="vsync" type="HBoxContainer" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Brushsizelabel" type="Label" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/vsync"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_2irst")
+theme_override_font_sizes/font_size = 20
+text = "VSync"
+
+[node name="CheckButton" type="CheckButton" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/vsync"]
+layout_mode = 2
+button_pressed = true
+
 [node name="languageselectorrow" type="HBoxContainer" parent="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 4
@@ -553,6 +568,23 @@ allow_lesser = true
 update_on_text_changed = true
 suffix = "Cº"
 
+[node name="HBoxContainer3" type="HBoxContainer" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Label" type="Label" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer3"]
+layout_mode = 2
+text = "KEY_TEMP_REFRESH"
+
+[node name="SpinBox" type="SpinBox" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer3"]
+layout_mode = 2
+max_value = 0.0
+value = 3.0
+allow_greater = true
+allow_lesser = true
+update_on_text_changed = true
+suffix = "s"
+
 [node name="HBoxContainer2" type="HBoxContainer" parent="setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 4
@@ -581,6 +613,7 @@ script = ExtResource("6_bf53h")
 [connection signal="timeout" from="Game2/temptimer" to="Game2" method="_on_temptimer_timeout"]
 [connection signal="timeout" from="Game2/chunkcleaner" to="Game2" method="_on_chunkcleaner_timeout"]
 [connection signal="button_down" from="CanvasLayer/UI/Panel/quit3" to="Game2" method="_on_quit_3_button_down"]
+[connection signal="pressed" from="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/vsync/CheckButton" to="Game2" method="_on_check_button_pressed"]
 [connection signal="button_down" from="setingsmenu/Control/MarginContainer/MarginContainer/VBoxContainer/world propierties/Button" to="Game2" method="_on_button_button_down"]
 [connection signal="button_down" from="setingsmenu/Control/MarginContainer/MarginContainer/quit2" to="Game2" method="_on_quit_button_down"]
 [connection signal="button_down" from="setingsmenu/properties menu/Control/MarginContainer/quit" to="Game2" method="_on_quit_button_down"]
