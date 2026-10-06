@@ -28,6 +28,7 @@ KEY_DISPERSION,Gas/Liquid dispersion,Dispersión de fluidos/líquidos,Dispersió
 KEY_LANGUAGE_SELECTION,Language selection,Selección de idioma,Selecció de l'idioma
 KEY_WORLD_OPTIONS,World options,Opciones del mundo,Opcions del món
 KEY_PROPERTIES_TITTLE,World Options,Opciones del mundo,Opcions del món
+KEY_VSYNC,VSync ,VSync,VSync
 ,,,
 KEY_CLEAR_BUTTON,Clear,Limpiar,Netejar
 KEY_TIMESPEED,Speed of time,Velocidad del tiempo,Velocitat del temps
@@ -36,3 +37,7 @@ KEY_BRUSH_SIZE,brush size,tamaño del pincel,tamany del pincell
 KEY_VOLUME,Volume,Volumen,Volum
 KEY_WORLDSCALE,Scale,Escala,Escala
 KEY_TEMP_REFRESH,Temperature refresh rate,Frecuencia de actualización de la temperatura,Freqüència d'actualització de la temperatura
+,,,
+KEY_SOLID,Solids,Sólidos,Solids
+KEY_LIQUID,Liquids,Líquidos,Líquids
+KEY_GAS,Gases,Gases,Gasos

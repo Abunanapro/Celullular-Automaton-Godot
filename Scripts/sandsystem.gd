@@ -257,7 +257,7 @@ func grid_get_id(cell: Vector2i) -> int:
 	return chunk.ids[local_index(cell)]
 	
 
-func grid_get_temp(cell: Vector2i) -> int:
+func grid_get_temp(cell:Vector2i)->float:
 	var chunk_cord =cell_to_chunk(cell)
 	var chunk = get_chunk(chunk_cord, false)
 	if chunk == null:
@@ -271,10 +271,12 @@ func grid_get_alt(cell: Vector2i) -> int:
 		return 0
 	return chunk.alts[local_index(cell)]
 
-func temp_set(cell: Vector2i, temp: int) -> void:
-	var chunk_cord =cell_to_chunk(cell)
-	var chunk = get_chunk(chunk_cord, true)
-	chunk.temps[local_index(cell)]=temp
+func temp_set(cell: Vector2i, temp: float) -> void:
+	var chunk = get_chunk(cell_to_chunk(cell), true)
+	var idx = local_index(cell)
+	if thermal_vision and chunk.temps[idx] != temp:
+		dirty_cells[cell] = true
+	chunk.temps[idx] = temp
 	
 	
 func grid_set(cell: Vector2i, id: int, alt: int) -> void:
@@ -299,6 +301,7 @@ class MaterialData:
 	var transitions: Dictionary = {}
 	var ph: float = -99.0
 	var corrodible: bool= false
+	var state: String = "solid"
 
 	func _init(p_id := -1, p_name_key := "KEY_UNKNOWN", p_color := Color.WHITE,p_density := 99.0, p_conductivity := 0.15, p_base_temp := 20.0,p_vary_type := 0, p_dispersion := 0, p_active := false,p_transitions := {},php:=-99,corrodiblep:=false) -> void:
 		id = p_id
@@ -313,8 +316,10 @@ class MaterialData:
 		transitions = p_transitions
 		ph=php
 		corrodible=corrodiblep
+		
 
 func _init_materials() -> void:
+	
 	MATERIALS[-1] = MaterialData.new(-1, "KEY_AIR", Color(0, 0, 0, 0),0.0, 0.02, AMBIENT_TEMP, 0, 0, false, {},-99,false)
 	MATERIALS[ID_SAND] = MaterialData.new(ID_SAND, "KEY_SAND", Color(0.87, 0.73, 0.35, 1.0),1.5, 0.12, 20.0, 1, 2, true, {"above": [1500, ID_GLASS]},-99,false)
 	MATERIALS[ID_WATER] = MaterialData.new(ID_WATER, "KEY_WATER", Color(0.2, 0.4, 0.9, 0.8),1.0, 0.25, 20.0, 1, 5, true,{"below": [0, ID_ICE], "above": [100, ID_STEAM]},7,false)
@@ -335,16 +340,21 @@ func _init_materials() -> void:
 	MATERIALS[ID_LIQUID_IRON] = MaterialData.new(ID_LIQUID_IRON, "KEY_MOLTEN_IRON", Color(0.792, 0.73, 0.671, 1.0),9.0, 0.35, 1540.0, 3, 5, true,{"below": [1530, ID_IRON]},-99,true)
 	MATERIALS[ID_IDEAL_INSULATOR]=MaterialData.new(ID_IDEAL_INSULATOR,"KEY_IDEAL_INSULATOR",Color(1.0, 1.0, 1.0, 1.0),99,0,20,1,2,false,{},-99,false)
 	MATERIALS[ID_LIQUID_NITROGEN]=MaterialData.new(ID_LIQUID_NITROGEN,"KEY_LIQUID_NITROGEN",Color(0.807, 0.872, 1.0, 1.0),0.8,0.15,-210,5,4,true,{},-99,false)
+	
+	for id in [ID_WATER, ID_OIL, ID_MAGMA, ID_ACID, ID_LIQUID_COPPER, ID_LIQUID_IRON, ID_LIQUID_NITROGEN]:
+		MATERIALS[id].state = "liquid"
+	for id in [ID_STEAM, ID_FIRE, ID_BUTANE]:
+		MATERIALS[id].state = "gas"
 
 
 
 class ChunkData:
 	var ids: PackedInt32Array
-	var alts: PackedInt32Array
-	var temps: PackedInt32Array 
-	var image: Image   
+	var alts:PackedInt32Array
+	var temps:PackedFloat32Array
+	var image:Image   
 	var texture: ImageTexture
-	var sprite: Sprite2D
+	var sprite:Sprite2D
 	func _init(ambient_temp: int):
 		var size = CHUNK_SIZE * CHUNK_SIZE
 		ids.resize(size)
@@ -368,7 +378,7 @@ func force_redraw_all() -> void:
 			for lx in range(CHUNK_SIZE):
 				var cell = chunk_coord * CHUNK_SIZE + Vector2i(lx, ly)
 				dirty_cells[cell] = true
-func temp_to_color(temp: int, is_air: bool = false) -> Color:
+func temp_to_color(temp: float, is_air: bool = false) -> Color:
 	var t = clamp(inverse_lerp(THERMAL_MIN, THERMAL_MAX, temp), 0.0, 1.0)
 	var hue = lerp(0.66, 0.0, t)
 	var alpha = 0.25 if is_air else 1.0
@@ -437,7 +447,7 @@ func _ready() -> void:
 	_init_materials()
 #spinboxes defauls
 	$"../setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/SpinBox".value=20
-	$"../setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer3/SpinBox".value=3
+	$"../setingsmenu/properties menu/Control/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer3/SpinBox".value=0.1
 
 	
 	
@@ -477,11 +487,12 @@ func _process(delta: float) -> void:
 		selectedphlabel.text=str(MATERIALS[mousematerial].ph," PH")
 	else:
 		selectedphlabel.text=""
-	
-	if grid_get_temp(mouse_to_cell())!=-1:
+	var mouse_temp = grid_get_temp(mouse_to_cell())
+	if mouse_temp != -1:
 		tempselectedLabel.text=str(grid_get_temp(mouse_to_cell()))+"Cº"
 	else:
 		tempselectedLabel.text=str(AMBIENT_TEMP)+"Cº"
+		
 	conductivitylabel.text=str(MATERIALS[mousematerial].conductivity)
 	if mousematerial:
 		selectedmaterialLabel.text=str(MATERIALS[mousematerial].name_key)
@@ -567,6 +578,18 @@ func updatebrush():
 	
 	
 func _input(event:InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode==KEY_L:
+		if $DataLogger.recording:
+			$DataLogger.stop_recording()
+			$DataLogger.export_csv("user://sim_log.csv")
+			$DataLogger.export_cell_snapshots_csv("user://sim_cells.csv")
+		else:
+			$DataLogger.start_recording()
+			
+			$DataLogger.track_cell("hotspot", Vector2i(50, 50))  # cambia por tu celda
+	
+	
+	
 	if event is InputEventKey and event.pressed and event.keycode == KEY_C:
 		cleanup_empty_chunks()
 	
@@ -653,13 +676,16 @@ func wake_cell(cell: Vector2i)->void:
 # Moves a material from `from` to `to`, carrying its temperature with it.
 # 
 func move_material(from: Vector2i, to: Vector2i, id: int, alt_tile: int) -> void:
-	var totemp=grid_get_temp(to)
+	var totemp = grid_get_temp(to)
+	if totemp == -1:
+		totemp = AMBIENT_TEMP
+		
 	grid_set(to, id, alt_tile)
-	temp_set(to,grid_get_temp(from))
-	grid_set(from, -1,0)
-	temp_set(from,totemp)
+	temp_set(to, grid_get_temp(from))
+	grid_set(from, -1, 0)
 	
-	
+	temp_set(from, totemp)
+ 
 	wake_cell(from)
 	wake_cell(to)
 	
@@ -893,62 +919,72 @@ func simulate_fire(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Dicti
 			ProccesedCells[cell] = true
 			ProccesedCells[cell + Vector2i(-d, 0)] = true
 
+const MAX_CONDUCTIVITY:float = 0.25 # max conduct to not make conduction loops
+const MIN_TRANSFER: float = 0.01     # minum temp transfer
 
-func compute_chunk_temps(chunk_coord: Vector2i, chunk: ChunkData) -> PackedInt32Array:
+func compute_chunk_temps(chunk_coord: Vector2i, chunk: ChunkData, cross_chunk_deltas: Dictionary) -> PackedFloat32Array:
 	var new_temps = chunk.temps.duplicate()
 	var origin = chunk_coord * CHUNK_SIZE
-	var cross_chunk_deltas: Dictionary = {}  # world coord -> delta a aplicar afuera
-
+	var offsets = [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]
 	for ly in range(CHUNK_SIZE):
 		for lx in range(CHUNK_SIZE):
 			var idx = ly * CHUNK_SIZE + lx
-			var cell_temp = chunk.temps[idx]
-			var lowestT=null
-			var lowestC=null
-			var lowest_in_chunk = true
-			for offset in[Vector2i(0,-1),Vector2i(0,1),Vector2i(-1,0) , Vector2i(1,0)]:
-				var nlx=lx+offset.x
-				var nly=ly+offset.y
-				var in_chunk=nlx>=0 and nlx<CHUNK_SIZE and nly>=0 and nly<CHUNK_SIZE# check if its in our chunk
-				var  neighbor_temp:int
-				if  in_chunk :
+			var cell_temp: float = chunk.temps[idx]
+			# we search for lowest temp neighbor cell
+			var lowest_t = INF
+			var lowest_c := Vector2i.ZERO
+			var lowest_in_chunk := true
+			var found := false
+			for offset in offsets:
+				var nlx = lx + offset.x
+				var nly = ly + offset.y
+				var in_chunk = nlx >= 0 and nlx < CHUNK_SIZE and nly >= 0 and nly < CHUNK_SIZE
+				var neighbor_temp: float
+				var ncell = origin + Vector2i(nlx, nly)
+				var neighbor_id:int
+				if in_chunk:#if in chunk we use chunk. instead of get temp to save recources
+					var nidx = nly * CHUNK_SIZE + nlx
 					neighbor_temp = chunk.temps[nly * CHUNK_SIZE + nlx]
+					neighbor_id = chunk.ids[nidx]
+					
 				else:
 					neighbor_temp = grid_get_temp(origin + Vector2i(nlx, nly))
-					if neighbor_temp == -1:
+					if neighbor_temp == -1:#if not generated then consider as ambient temp
 						neighbor_temp = AMBIENT_TEMP
-				if neighbor_temp < cell_temp:
-					if lowestT == null or neighbor_temp < lowestT:
-						lowestT = neighbor_temp
-						lowestC = origin + Vector2i(nlx, nly)
-						lowest_in_chunk = in_chunk
-			if lowestT == null:
+					neighbor_id = grid_get_id(ncell)
+				if neighbor_id==ID_IDEAL_INSULATOR: #skips ideal insulator as a neighbor
+					continue
+				if neighbor_temp < cell_temp and neighbor_temp < lowest_t:
+					lowest_t = neighbor_temp
+					lowest_c = origin + Vector2i(nlx, nly)
+					lowest_in_chunk = in_chunk
+					found = true
+			if not found:
 				continue
-			var conductivity = MATERIALS[grid_get_id(lowestC)].conductivity
-			var cell=origin+Vector2i(lx, ly)#globalcords
 			
-			var diff= cell_temp-lowestT
+			# conductivity
+			var c_cell: float = MATERIALS[chunk.ids[idx]].conductivity
+			var c_neighbor: float = MATERIALS[grid_get_id(lowest_c)].conductivity
 			
-			if int(round(diff * conductivity))<= 0:
+			var conductivity = min((c_cell + c_neighbor) * 0.5, MAX_CONDUCTIVITY)
+			
+			var transfer: float = (cell_temp - lowest_t) * conductivity
+			if transfer < MIN_TRANSFER:
 				continue
-			if diff*conductivity > wakeuptempmargin:
-				wake_cell(cell)
-				wake_cell(lowestC)
 				
-			new_temps[idx]-=int(round(diff * conductivity))
-			
+			var cell = origin + Vector2i(lx, ly)
+			if transfer > wakeuptempmargin:
+				wake_cell(cell)
+				wake_cell(lowest_c)
+				
+			new_temps[idx] -= transfer
 			if lowest_in_chunk:
-				var nidx=(lowestC.y-origin.y)*CHUNK_SIZE+(lowestC.x-origin.x)
-				new_temps[nidx]+=int(round(diff * conductivity))
+				var nidx = (lowest_c.y - origin.y) * CHUNK_SIZE + (lowest_c.x - origin.x)
+				new_temps[nidx] += transfer
 			else:
-				cross_chunk_deltas[lowestC]=cross_chunk_deltas.get(lowestC,0)+int(round(diff * conductivity))
-
-	for coord in cross_chunk_deltas:
-		var current=grid_get_temp(coord)
-		if current == -1:
-			current=AMBIENT_TEMP
-		temp_set(coord, current + cross_chunk_deltas[coord])
-
+				
+				cross_chunk_deltas[lowest_c] = cross_chunk_deltas.get(lowest_c, 0.0) + transfer
+ 
 	return new_temps
 
 func _on_timer_timeout() -> void:
@@ -1023,6 +1059,11 @@ func _on_timer_timeout() -> void:
 	active_chunks = next_active_chunks
 	next_active_chunks = {}
 	
+	if has_node("DataLogger") and $DataLogger.recording:
+		$DataLogger.record_avg_temp_per_material(self)
+		$DataLogger.record_global_heat_flow(self)
+		$DataLogger.record_tracked_cells(self)
+	
 
 func is_chunk_empty(chunk: ChunkData) -> bool:
 	for id in chunk.ids:
@@ -1041,18 +1082,36 @@ func cleanup_empty_chunks() -> void:
 			next_active_chunks.erase(chunk_coord)
 			removed += 1
 	print("Cleaned up ", removed, " empty chunks")
+
 func _on_temptimer_timeout() -> void:
-	var new_temps_by_chunk: Dictionary = {}
-	var chunktype
-	if tempignoressleeping==true:
-		chunktype=chunks.keys()
-	else:
-		chunktype=active_chunks.keys()
-	for chunk_coord in chunktype:
-		var chunk = get_chunk(chunk_coord, true)
-		new_temps_by_chunk[chunk_coord] = compute_chunk_temps(chunk_coord, chunk)
-	for chunk_coord in new_temps_by_chunk.keys():
-		chunks[chunk_coord].temps = new_temps_by_chunk[chunk_coord]
+	var new_temps_by_chunk := {}
+	var cross := {}
+	var coords = chunks.keys() if tempignoressleeping else active_chunks.keys()
+	for coord in coords:
+		var chunk = get_chunk(coord, false)
+		if chunk == null:
+			continue
+		new_temps_by_chunk[coord] = compute_chunk_temps(coord, chunk, cross)
+
+	for coord in new_temps_by_chunk:
+		var chunk = chunks[coord]
+		var new_t: PackedFloat32Array = new_temps_by_chunk[coord]
+		if thermal_vision:
+			_mark_changed_cells(coord, chunk.temps, new_t)
+		chunk.temps = new_t
+
+	for cell in cross:
+		var c = get_chunk(cell_to_chunk(cell), false)
+		if c != null:
+			c.temps[local_index(cell)] += cross[cell]
+			if thermal_vision:
+				dirty_cells[cell] = true
+
+func _mark_changed_cells(coord: Vector2i, old_t: PackedFloat32Array, new_t: PackedFloat32Array) -> void:
+	var origin = coord * CHUNK_SIZE
+	for i in range(old_t.size()):
+		if roundi(old_t[i]) != roundi(new_t[i]):
+			dirty_cells[origin + Vector2i(i % CHUNK_SIZE, i / CHUNK_SIZE)] = true
 
 
 func _on_chunkcleaner_timeout() -> void:

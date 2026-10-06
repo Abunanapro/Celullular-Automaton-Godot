@@ -22,7 +22,7 @@ movie_writer/disable_vsync=true
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://lang/Translations - Hoja 1 (4).ca.translation", "res://lang/Translations - Hoja 1 (4).en.translation", "res://lang/Translations - Hoja 1 (4).es.translation")
+locale/translations=PackedStringArray("res://lang/Translations - Hoja 1 (5).ca.translation", "res://lang/Translations - Hoja 1 (5).en.translation", "res://lang/Translations - Hoja 1 (5).es.translation")
 
 [rendering]
 
