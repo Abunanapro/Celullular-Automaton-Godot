@@ -544,17 +544,18 @@ func _process(delta: float) -> void:
 	tempignoressleeping = tempignoressleepbuton.button_pressed
 	#Main
 	if holding or holdingDelete:
-		var mouse_pos = get_viewport().get_mouse_position()
 		var tilexy = mouse_to_cell()
 		var offset = floor(brush_size / 2.0)
 		for c in get_line_cells(lastcellmouse, tilexy):
 			for n in brush_size:
 				for i in brush_size:
-					var pos = c + Vector2i(n - offset, i - offset)
-					grid_set(pos, brush, randi_range(0, 3))
-					temp_set(pos,brushtemp)
-					
-					wake_cell(pos)
+					var pos =c+Vector2i(n -offset,i-offset)
+					grid_set(pos, brush, randi_range(0,3))
+					temp_set(pos, brushtemp)
+			# wake up only center and edges of rush (this is to optimize)
+			wake_cell(c)
+			wake_cell(c + Vector2i(-offset, -offset))
+			wake_cell(c + Vector2i(offset, offset))
 		grid_set(tilexy, brush, 1)
 		
 		temp_set(tilexy,brushtemp)
@@ -713,7 +714,7 @@ func trace_forward(cell: Vector2i, dir: Vector2i) -> Vector2i:
 	var current=cell
 	for i in range(steps):
 		var next= current+step
-		if grid_get_id(next) == -1:
+		if grid_get_id(next)== -1:
 			current=next
 		else:
 			return next 
