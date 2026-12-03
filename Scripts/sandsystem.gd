@@ -261,7 +261,7 @@ func grid_get_temp(cell:Vector2i)->float:
 	var chunk_cord =cell_to_chunk(cell)
 	var chunk = get_chunk(chunk_cord, false)
 	if chunk == null:
-		return -1
+		return float(AMBIENT_TEMP)
 	return chunk.temps[local_index(cell)]
 	
 func grid_get_alt(cell: Vector2i) -> int:
@@ -283,6 +283,8 @@ func grid_set(cell: Vector2i, id: int, alt: int) -> void:
 	var chunk_cord =cell_to_chunk(cell)
 	var chunk = get_chunk(chunk_cord, true)
 	var idx = local_index(cell)
+	if chunk == null:
+		return
 	if chunk.ids[idx] == id:
 		return
 	chunk.ids[local_index(cell)]=id
@@ -390,21 +392,24 @@ func sync_tilemap() ->void:
 	var touched_chunks: Dictionary= {}
 	for cell in dirty_cells.keys():
 		var chunk_coord = cell_to_chunk(cell)
-		var chunk = get_chunk(chunk_coord, true)
+		
+		var chunk = get_chunk(chunk_coord, thermal_vision)
+		if chunk == null:
+			continue
 		ensure_chunk_sprite(chunk_coord, chunk)
-		var idx = local_index(cell)
+		var idx=local_index(cell)
 		var material_id = chunk.ids[idx]
 		var color: Color
-		if thermal_vision :
+		if thermal_vision:
 			# debug mode: color represents temperature instead of material
 			color = temp_to_color(chunk.temps[idx], material_id == -1)
 		else:
 			var base_color = MATERIALS[material_id].color
 			var alt = chunk.alts[idx]
 			color = vary_color(base_color, alt, material_id)
-		var lx =((cell.x % CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE
-		var ly=((cell.y % CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE
-		chunk.image.set_pixel(lx, ly, color)
+		var lx =((cell.x%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE
+		var ly=((cell.y%CHUNK_SIZE)+CHUNK_SIZE)%CHUNK_SIZE
+		chunk.image.set_pixel(lx,ly,color)
 		touched_chunks[chunk_coord] = true
 	for chunk_coord in touched_chunks.keys():
 		var chunk = chunks[chunk_coord]
@@ -487,11 +492,8 @@ func _process(delta: float) -> void:
 		selectedphlabel.text=str(MATERIALS[mousematerial].ph," PH")
 	else:
 		selectedphlabel.text=""
-	var mouse_temp = grid_get_temp(mouse_to_cell())
-	if mouse_temp != -1:
-		tempselectedLabel.text=str(grid_get_temp(mouse_to_cell()))+"Cº"
-	else:
-		tempselectedLabel.text=str(AMBIENT_TEMP)+"Cº"
+	#mouse temperature
+	tempselectedLabel.text = str(grid_get_temp(mouse_to_cell())) + "Cº"
 		
 	conductivitylabel.text=str(MATERIALS[mousematerial].conductivity)
 	if mousematerial:
@@ -577,16 +579,11 @@ func updatebrush():
 		brushtemp=AMBIENT_TEMP
 	
 	
+
 func _input(event:InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode==KEY_L:
-		if $DataLogger.recording:
-			$DataLogger.stop_recording()
-			$DataLogger.export_csv("user://sim_log.csv")
-			$DataLogger.export_cell_snapshots_csv("user://sim_cells.csv")
-		else:
-			$DataLogger.start_recording()
-			
-			$DataLogger.track_cell("hotspot", Vector2i(50, 50))  # cambia por tu celda
+		print("l")
+
 	
 	
 	
@@ -677,8 +674,6 @@ func wake_cell(cell: Vector2i)->void:
 # 
 func move_material(from: Vector2i, to: Vector2i, id: int, alt_tile: int) -> void:
 	var totemp = grid_get_temp(to)
-	if totemp == -1:
-		totemp = AMBIENT_TEMP
 		
 	grid_set(to, id, alt_tile)
 	temp_set(to, grid_get_temp(from))
@@ -806,7 +801,7 @@ func simulate_fluid(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Dict
 					target=cell+Vector2i(d*x-d,0)
 					break
 		if x==dispersion-1:
-			target=cell+Vector2i(d*x-d,0)
+			target=cell + Vector2i(d * x, 0)
 	#case 3.1 we found our target and we move to it
 					
 	if randi_range(0,1)==1:
@@ -1050,19 +1045,16 @@ func _on_timer_timeout() -> void:
 					ID_ACID:
 						simulate_acid(cell,ID_ACID,Vector2(0,2),ProccesedCells)
 					ID_LIQUID_COPPER:
-						simulate_fluid(cell,ID_COPPER,Vector2(0,1),ProccesedCells)
+						simulate_fluid(cell,ID_LIQUID_COPPER,Vector2(0,1),ProccesedCells)
 					ID_LIQUID_IRON:
-						simulate_fluid(cell,ID_IRON,Vector2(0,1),ProccesedCells)
+						simulate_fluid(cell,ID_LIQUID_IRON,Vector2(0,1),ProccesedCells)
 					ID_LIQUID_NITROGEN:
 						simulate_fluid(cell,ID_LIQUID_NITROGEN,Vector2(0,1),ProccesedCells)
 					
 	active_chunks = next_active_chunks
 	next_active_chunks = {}
 	
-	if has_node("DataLogger") and $DataLogger.recording:
-		$DataLogger.record_avg_temp_per_material(self)
-		$DataLogger.record_global_heat_flow(self)
-		$DataLogger.record_tracked_cells(self)
+
 	
 
 func is_chunk_empty(chunk: ChunkData) -> bool:
