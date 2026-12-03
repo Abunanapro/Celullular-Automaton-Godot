@@ -347,6 +347,7 @@ func _init_materials() -> void:
 		MATERIALS[id].state = "liquid"
 	for id in [ID_STEAM, ID_FIRE, ID_BUTANE]:
 		MATERIALS[id].state = "gas"
+	_build_conductivity_lut()
 
 
 
@@ -916,71 +917,166 @@ func simulate_fire(cell: Vector2i, ID: int, dir: Vector2i, ProccesedCells: Dicti
 
 const MAX_CONDUCTIVITY:float = 0.25 # max conduct to not make conduction loops
 const MIN_TRANSFER: float = 0.01     # minum temp transfer
+const CARDINAL_OFFSETS := [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]
+var CONDUCTIVITY_LUT := PackedFloat32Array()
+#array so threads can read conductivity without conflicts and so its thread safe
+func _build_conductivity_lut() -> void:
+	CONDUCTIVITY_LUT.resize(21) # array size small=less lag, this is read like 500+ times perchunk kind of crazy
+	for id in MATERIALS:#dynamic material list so we have no errors
+		CONDUCTIVITY_LUT[id + 1] = MATERIALS[id].conductivity #copy material cond to our own
 
-func compute_chunk_temps(chunk_coord: Vector2i, chunk: ChunkData, cross_chunk_deltas: Dictionary) -> PackedFloat32Array:
+
+#Temperature multithreading, this will split chunks across cpu threads using WorkerThreadPool
+#each worker thread reads _temp_coords[index] and writes ONLY to _temp_results[index]
+#this prevents race conditions, that is when two threads write to the same memory at the same time
+
+
+var _temp_coords: Array=[]
+var _temp_results: Array=[]
+# Computes one heatconduction step for a single 16x16 chunk.
+# Designed to run in parallel across multiple CPU cores: it NEVER changes global state
+func compute_chunk_temps(chunk_coord: Vector2i, chunk: ChunkData) -> Dictionary:
+	#frist we clone the chunks temperatures so we can later make the calculations(on diffrent threads) and after they are done applicate them
 	var new_temps = chunk.temps.duplicate()
-	var origin = chunk_coord * CHUNK_SIZE
-	var offsets = [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]
+	var ids:=chunk.ids
+	var temps:=chunk.temps
+	var origin:= chunk_coord*CHUNK_SIZE
+	#this are local dictionaries (only this thread  can acces) they are  safe from other threads
+	var local_cross:={} # stores heat accros the 16x16 border: Vector2i
+	var local_wake:={}# stores chunk coordinates that need to wake up
+
 	for ly in range(CHUNK_SIZE):
+		var row:=ly*CHUNK_SIZE
 		for lx in range(CHUNK_SIZE):
-			var idx = ly * CHUNK_SIZE + lx
-			var cell_temp: float = chunk.temps[idx]
-			# we search for lowest temp neighbor cell
-			var lowest_t = INF
-			var lowest_c := Vector2i.ZERO
-			var lowest_in_chunk := true
-			var found := false
-			for offset in offsets:
-				var nlx = lx + offset.x
-				var nly = ly + offset.y
-				var in_chunk = nlx >= 0 and nlx < CHUNK_SIZE and nly >= 0 and nly < CHUNK_SIZE
-				var neighbor_temp: float
-				var ncell = origin + Vector2i(nlx, nly)
-				var neighbor_id:int
-				if in_chunk:#if in chunk we use chunk. instead of get temp to save recources
-					var nidx = nly * CHUNK_SIZE + nlx
-					neighbor_temp = chunk.temps[nly * CHUNK_SIZE + nlx]
-					neighbor_id = chunk.ids[nidx]
+			var idx:=row+lx
+			var cell_id:=ids[idx]
+			#ideal insulator never conducts any heat so we skip to not make uneccesary calculaitons
+			if cell_id==ID_IDEAL_INSULATOR:
+				continue
 					
+			var cell_temp:=temps[idx]
+			
+			#lowest  neighbor
+			var lowest_t:=cell_temp 
+			var lowest_id:=-1
+			var lowest_nidx:=-1
+			var lowest_c:=Vector2i.ZERO
+			
+			var lowest_in_chunk:=true
+			var found:=false
+			for offset in CARDINAL_OFFSETS:
+				
+				var nlx: int = lx+offset.x
+				var nly: int=ly + offset.y
+				#neihgbor is inside our chunk
+				if nlx >= 0 and nlx<CHUNK_SIZE and nly>=0 and nly <CHUNK_SIZE:
+					var nidx:= nly*CHUNK_SIZE + nlx
+					var nid :=ids[nidx]
+					if nid==ID_IDEAL_INSULATOR:
+						continue
+					var ntemp:= temps[nidx]
+					if ntemp< lowest_t:
+						lowest_t =ntemp
+						lowest_id= nid
+						lowest_nidx= nidx
+						lowest_in_chunk =true
+						found= true
+				
+				#its not inside our chunk
 				else:
-					neighbor_temp = grid_get_temp(origin + Vector2i(nlx, nly))
-					if neighbor_temp == -1:#if not generated then consider as ambient temp
-						neighbor_temp = AMBIENT_TEMP
-					neighbor_id = grid_get_id(ncell)
-				if neighbor_id==ID_IDEAL_INSULATOR: #skips ideal insulator as a neighbor
-					continue
-				if neighbor_temp < cell_temp and neighbor_temp < lowest_t:
-					lowest_t = neighbor_temp
-					lowest_c = origin + Vector2i(nlx, nly)
-					lowest_in_chunk = in_chunk
-					found = true
+					var ncell := Vector2i(origin.x + nlx, origin.y + nly)
+					var nchunk = get_chunk(cell_to_chunk(ncell), false)
+					var nid := -1
+					var ntemp := float(AMBIENT_TEMP)
+					if nchunk != null:
+						var ext_idx := local_index(ncell)
+						nid = nchunk.ids[ext_idx]
+						ntemp = nchunk.temps[ext_idx]
+					if nid == ID_IDEAL_INSULATOR:
+						continue
+					if ntemp < lowest_t:
+						lowest_t = ntemp
+						lowest_id = nid
+						lowest_c = ncell
+						lowest_in_chunk = false
+						found = true
+				#no colder neigbor found heat on this cell stays the same
 			if not found:
 				continue
 			
-			# conductivity
-			var c_cell: float = MATERIALS[chunk.ids[idx]].conductivity
-			var c_neighbor: float = MATERIALS[grid_get_id(lowest_c)].conductivity
+			#transfer calculations
+			var c_cell := CONDUCTIVITY_LUT[cell_id + 1]
+			var c_neighbor := CONDUCTIVITY_LUT[lowest_id + 1]
+			var conductivity := minf((c_cell + c_neighbor) * 0.5, MAX_CONDUCTIVITY)
 			
-			var conductivity = min((c_cell + c_neighbor) * 0.5, MAX_CONDUCTIVITY)
 			
-			var transfer: float = (cell_temp - lowest_t) * conductivity
+			#Fouriers law approximation: heat flow scales with temperature difference
+			var transfer := (cell_temp - lowest_t) * conductivity
 			if transfer < MIN_TRANSFER:
 				continue
-				
-			var cell = origin + Vector2i(lx, ly)
+				#wake up chunk so phase transitions can execute
 			if transfer > wakeuptempmargin:
-				wake_cell(cell)
-				wake_cell(lowest_c)
-				
+				local_wake[chunk_coord] = true
+				if not lowest_in_chunk:
+					local_wake[cell_to_chunk(lowest_c)] = true
+			# Conserve thermal energy: subtract heat from this cell, add it to the cold neighbor
 			new_temps[idx] -= transfer
 			if lowest_in_chunk:
-				var nidx = (lowest_c.y - origin.y) * CHUNK_SIZE + (lowest_c.x - origin.x)
-				new_temps[nidx] += transfer
+				new_temps[lowest_nidx]+=transfer
 			else:
-				
-				cross_chunk_deltas[lowest_c] = cross_chunk_deltas.get(lowest_c, 0.0) + transfer
- 
-	return new_temps
+				local_cross[lowest_c]=local_cross.get(lowest_c,0.0)+transfer
+		#return all the new chunk temperatures and wakes
+	return {
+		"temps": new_temps,
+		"cross": local_cross,#heat that escaped outside of chunk
+		"wake": local_wake
+	}
+
+
+func _temp_task(index: int) -> void:
+	var coord: Vector2i = _temp_coords[index]
+	var chunk: ChunkData = chunks[coord]
+	_temp_results[index] = compute_chunk_temps(coord, chunk)
+
+# mainthread orchestrator triggered every temptimer
+func _on_temptimer_timeout() -> void:
+	var raw_coords = chunks.keys() if tempignoressleeping else active_chunks.keys()
+	_temp_coords.clear()
+	for coord in raw_coords:
+		if chunks.has(coord):
+			_temp_coords.append(coord)
+
+	var count := _temp_coords.size()
+	if count == 0:
+		return
+
+	_temp_results.resize(count)
+
+	# This executes work across all CPU cores in parallel and block until every chunk finishes.
+	var group_id := WorkerThreadPool.add_group_task(_temp_task, count)
+	WorkerThreadPool.wait_for_group_task_completion(group_id)
+
+	# Apply results safely back to main thread and merge them
+	for i in range(count):
+		var coord:Vector2i = _temp_coords[i]
+		var res:Dictionary = _temp_results[i] #thread results
+		var chunk:ChunkData = chunks[coord]
+		var new_t:PackedFloat32Array = res["temps"]
+
+		if thermal_vision:
+			_mark_changed_cells(coord, chunk.temps, new_t)
+		#apply heat diferences in chunk
+		chunk.temps = new_t
+		#apply heat changes outside of chunk
+		for cell in res["cross"]:
+			var c = get_chunk(cell_to_chunk(cell), false)
+			if c != null:
+				c.temps[local_index(cell)]+=res["cross"][cell]
+				if thermal_vision:
+					dirty_cells[cell]=true
+		#wake up chunks that have to wake up(because of big temp jumps)
+		for w_coord in res["wake"]:
+			next_active_chunks[w_coord]=true
 
 func _on_timer_timeout() -> void:
 	
@@ -1075,29 +1171,7 @@ func cleanup_empty_chunks() -> void:
 			removed += 1
 	print("Cleaned up ", removed, " empty chunks")
 
-func _on_temptimer_timeout() -> void:
-	var new_temps_by_chunk := {}
-	var cross := {}
-	var coords = chunks.keys() if tempignoressleeping else active_chunks.keys()
-	for coord in coords:
-		var chunk = get_chunk(coord, false)
-		if chunk == null:
-			continue
-		new_temps_by_chunk[coord] = compute_chunk_temps(coord, chunk, cross)
 
-	for coord in new_temps_by_chunk:
-		var chunk = chunks[coord]
-		var new_t: PackedFloat32Array = new_temps_by_chunk[coord]
-		if thermal_vision:
-			_mark_changed_cells(coord, chunk.temps, new_t)
-		chunk.temps = new_t
-
-	for cell in cross:
-		var c = get_chunk(cell_to_chunk(cell), false)
-		if c != null:
-			c.temps[local_index(cell)] += cross[cell]
-			if thermal_vision:
-				dirty_cells[cell] = true
 
 func _mark_changed_cells(coord: Vector2i, old_t: PackedFloat32Array, new_t: PackedFloat32Array) -> void:
 	var origin = coord * CHUNK_SIZE
